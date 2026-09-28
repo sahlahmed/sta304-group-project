@@ -1,0 +1,25 @@
+You will need to email me when you have changed your survey for me to post on Piazza.
+
+Disclaimer: in the process of constructing feedback, I recorded my audio and got AI to rephrase my feedback in a concise, clear manner so that I can mark faster + you get more detailed feedback. I did not run any of the assignments through AI.
+
+Survey introduction
+You state that responses will be completely anonymous. Please avoid that wording, because it does not accurately describe how the responses are handled. It is enough to say that you will not collect names, student numbers, or email addresses.
+
+Chi-square test of independence
+Please remove the chi-square test of independence as your simple test. It makes sense when both variables are categorical, and several of the variables in your analysis would work better as quantitative variables.
+
+Binary logistic regression
+Binary logistic regression is a good choice for your advanced method, but the way you have written it needs to change. You describe estimating the day from whether students want to review material, and that framing is a better fit for a chi-square test. Instead, use whether students review material after lecture as the outcome, and see how it relates to the quantitative variables you collect, such as your rating scale questions.
+
+Rating scales
+Questions such as how students rate their mental fatigue at the end of one hour of lecture use a 1 to 5 scale. Please use a 1 to 10 scale instead. You will treat these responses as quantitative, so more possible values give you more to work with.
+
+Note-taking intensity question
+Your question on note-taking intensity during one hour of lecture uses three options (low, medium, high), while other questions use 1 to 5. Please make your scales consistent. This variable is closer to quantitative than categorical, so a 1 to 10 scale fits it better.
+
+Comments and extra questions at the end
+Please remove the open-ended questions and comments at the end of the survey. You are unlikely to analyze them, so they take up respondents' time and yours without adding anything.
+
+(-0.1 for questionnaire design)
+
+0.9/1
