@@ -1,0 +1,166 @@
+---
+title: "Exploratory_Data_Analysis"
+<!-- TODO: Add your names here! -->
+author: "Daniil Trukhin, Sahl Ahmed, Adrija Sanjay, Akshar Patel, Lovish Singh, Nathaniel Ram"
+date: "2026-10-25"
+output: 
+  pdf_document:
+    number_sections: true
+spacing: double
+- \usepackage{fancyhdr}
+- \pagestyle{fancy}
+- \fancyhead[L]{STA304H5-Exploratory Data Analysis}
+- \fancyfoot[CO,CE]{}
+- \fancyfoot[LE,RO]{\thepage}
+- \usepackage{setspace}\doublespacing
+---
+
+```{=tex}
+\newpage 
+\tableofcontents 
+\newpage
+```
+```{r setup, include=FALSE}
+library(easystats)
+library(readxl)
+library(dplyr)
+library(tidyr)
+library(knitr)
+data <- read_excel("survey_results.xlsx")
+```
+
+
+<!-- Shared Code -->
+```{r shared, echo=TRUE, include=FALSE}
+# Mappings between excel variable names and labels
+qual_variable_labels <- c(
+  section = "Lecture Section",
+  review12h = "Review Content 12 Hours after Lecture"
+)
+quant_variable_labels <- c(
+  offtask = "Time Spent in Lecture on Non-Lecture Tasks (min)",
+  fatigue1 = "Mental Fatigue at the End of Hour 1 of Lecture (Very Low Fatigue (1) to Very High Fatigue (10))",
+  fatigue2 = "Mental Fatigue at the End of Hour 2 of Lecture (Very Low Fatigue (1) to Very High Fatigue (10))",
+  fatigue3 = "Mental Fatigue at the End of Hour 3 of Lecture (Very Low Fatigue (1) to Very High Fatigue (10))",
+  notes1 = "Note Taking Intensity at the End of Hour 1 of Lecture (No Notes (1) to Very Detailed Notes (10))",
+  notes2 = "Note Taking Intensity at the End of Hour 2 of Lecture (No Notes (1) to Very Detailed Notes (10))",
+  notes3 = "Note Taking Intensity at the End of Hour 3 of Lecture (No Notes (1) to Very Detailed Notes (10))"
+)
+
+# Extract quantitative data columns
+quant_data <- select(data, all_of(names(quant_variable_labels)))
+# Convert to long format
+quant_data_long <- pivot_longer(
+  quant_data,
+  cols=everything(),
+  names_to="Variable",
+  values_to="Value"
+)
+
+# Extract qualitative data columns
+qual_data <- select(data, all_of(names(qual_variable_labels)))
+# Convert to long format
+qual_data_long <- pivot_longer(
+  qual_data,
+  cols=everything(),
+  names_to="Variable",
+  values_to="Value"
+)
+# Create NA value
+qual_data_long <- mutate(
+  qual_data_long,
+  Value=as.character(Value),
+  Value=replace_na(Value, "(NA)")
+)
+qual_data_long <- count(qual_data_long, Variable, Value, name="N")
+# Ensure NA row exists
+qual_data_long <- bind_rows(
+  qual_data_long,
+  anti_join(
+    distinct(qual_data_long, Variable),
+    filter(qual_data_long, Value == "(NA)") |> distinct(Variable),
+    by = "Variable"
+  ) |> mutate(Value = "(NA)", N = 0L)
+)
+```
+
+
+# Computing Summary Statistics
+```{r quant_summary, echo=TRUE}
+# Group observations by variable
+d <- group_by(quant_data_long, Variable)
+
+# Calculate summary statistic per variable
+d <- summarise( 
+  d,
+  n = sum(!is.na(Value)),
+  Mean = mean(Value, na.rm=TRUE),
+  Median=median(Value, na.rm=TRUE),
+  SD=sd(Value, na.rm=TRUE),
+  IQR=IQR(Value, na.rm=TRUE),
+  Minimum=min(Value, na.rm=TRUE),
+  Maximum=max(Value, na.rm=TRUE),
+  .groups="drop"
+)
+
+# Replace variables with labels
+d <- mutate(
+  d, 
+  Variable=unname(quant_variable_labels[Variable])
+)
+
+kable(
+  d,
+  digits=4,
+  caption="Summary Statistics Table for Quantitative Variables"
+)
+```
+```{r qual_summary, echo=TRUE}
+# Extract qualitative data columns
+qual_data <- select(
+  data,
+  all_of(names(qual_variable_labels))
+)
+
+# Convert binary values to descriptive labels
+qual_data <- mutate(
+  qual_data,
+  section = factor(
+    section,
+    levels = c(0, 1),
+    labels = c("Thursday - LEC101", "Friday - LEC102")
+  ),
+  review12h = factor(
+    review12h,
+    levels = c(0, 1),
+    labels = c("No", "Yes")
+  )
+)
+
+# Create frequency tables
+qual_summary <- datawizard::data_tabulate(
+  qual_data,
+  remove_na = FALSE,
+  metrics = c("N", "raw", "valid", "cumulative")
+)
+
+# Apply variable labels to each table and combine them
+qual_summary <- purrr::map_dfr(
+  qual_summary,
+  ~ dplyr::mutate(
+    .x,
+    Variable = unname(qual_variable_labels[Variable])
+  )
+)
+
+# Display formatted table
+knitr::kable(
+  qual_summary,
+  digits = 2,
+  caption = "Frequency Table for Qualitative Variables"
+)
+```
+
+Through the summary statistics table, we can observe that the mean mental fatigue increases with every hour, meanwhile mean note-taking intensity decreases. Interestingly, there is a large variance in time spent doing non-lecture tasks, with the standard deviation being 22% of lecture time. Approximately 60% of respondents were in the Friday section, with 40% being in the Thursday section. Another interesting observation is that only approximately 10% of students review content after lecture.
+
+# Plots / Tables
