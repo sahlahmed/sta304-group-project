@@ -1,0 +1,26 @@
+STA304 Exploratory Data Analysis Feedback
+
+Disclaimer: in the process of constructing feedback, I recorded my audio and got AI to rephrase my feedback in a concise, clear manner so that I can mark faster + you get more detailed feedback. I did not run any of the assignments through AI.
+
+Naming the ANOVA
+
+You call your analysis a two-way mixed ANOVA. A mixed ANOVA has at least one within-subjects factor and at least one between-subjects factor. Your model has multiple predictors and an interaction term, so it is a two-way ANOVA with an interaction. Use that name, or explain what makes the design mixed.
+
+Output for the t-test
+
+You output the raw R results for the t-test. R output is messy to read. Report the p-value, the test statistic, and the degrees of freedom in a sentence instead, which is easier to read.
+
+Logistic regression output
+
+The raw R output for the logistic regression is hard to read, although some of it is useful, such as the coefficients. A table of the coefficients would present this better.
+
+Notation for the coefficients
+
+You write $\beta_1$ and $\beta_2$ equal to values. You never have the true population parameters, so these should be $\hat{\beta}_1$, $\hat{\beta}_2$, and $\hat{\beta}_3$.
+
+Grade breakdown
+
+Computing Statistical Tests (0.35 / 0.4)
+Appropriate test or model computed and reported (0.20 / 0.25). I deducted 0.05 because the ANOVA is not named accurately, since it is called a two-way mixed ANOVA, and because the coefficients are written as $\beta$ values instead of $\hat{\beta}$, even though they are estimates.
+
+Total (1.95 / 2)
