@@ -57,11 +57,13 @@ server <- function(input, output, session) {
   })
 
   output$summary <- renderTable({
-    lecture |>
-      group_by(Section = section) |>
-      summarise(Responses = sum(!is.na(.data[[col()]])),
-                Mean = mean(.data[[col()]], na.rm = TRUE),
-                SD = sd(.data[[col()]], na.rm = TRUE))
+    x <- lecture[[col()]]
+    data.frame(
+      Section   = c(0, 1),
+      Responses = tapply(!is.na(x), lecture$section, sum),
+      Mean      = tapply(x, lecture$section, mean, na.rm = TRUE),
+      SD        = tapply(x, lecture$section, sd, na.rm = TRUE)
+    )
   })
 }
 
