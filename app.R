@@ -1,0 +1,71 @@
+
+library(shiny)
+library(dplyr)
+library(bslib)
+library(readxl)
+library(colourpicker)
+lecture <- read_excel("lecture.xlsx")
+
+ui <- page_navbar(
+  title = "Fatigue & Focus Within Each Hour in Lectures",
+  fillable = FALSE,
+  theme = bs_theme(
+    bootswatch = "minty",
+    primary = "grey",
+    base_font = font_google("Lato"),
+    heading_font = font_google("Calibri")
+  ),
+  
+  nav_panel( "Lecture Analysis",
+    layout_sidebar(
+      sidebar = sidebar(
+        title = "Settings",
+        selectInput("section", "What lecture?", choices = c("Both", "Thursday"= "0", "Friday"= "1")),
+        selectInput("hour", "Which hour?", choices = 1:3),
+        selectInput("measure", "What are you analyzing?", choices = c("Notes"="notes","Fatigue"="fatigue")),
+        sliderInput("bins", "Bins", min = 5, max = 15, value = 10),
+        colourInput("bar_colour", "Change graph colour?", value = "darkblue"),
+        checkboxInput("show_summary", "Show Summary", value = TRUE)),
+    card(
+      card_header("Distribution of responses"),
+      plotOutput("hist", height = "400px")
+      ),
+    conditionalPanel(
+      condition = "input.show_summary",
+      card(
+        card_header("Summary statistics by section"),
+        tableOutput("summary")
+      ))))
+)
+
+server <- function(input, output, session) {
+  col <- reactive(paste0(input$measure, input$hour))
+
+  chosen <- reactive({
+    if (input$section == "Both") lecture
+    else lecture[lecture$section == as.numeric(input$section), ]
+  })
+
+  output$hist <- renderPlot({
+    hist(chosen()[[col()]],
+         breaks = input$bins,
+         col = input$bar_colour,
+         border = "white",
+         main = paste("Distribution of", input$measure, "- hour", input$hour),
+         xlab = paste(input$measure, "(hour", input$hour, ")"),
+         ylab = "Number of students")
+  })
+
+  output$summary <- renderTable({
+    lecture |>
+      group_by(Section = section) |>
+      summarise(Responses = sum(!is.na(.data[[col()]])),
+                Mean = mean(.data[[col()]], na.rm = TRUE),
+                SD = sd(.data[[col()]], na.rm = TRUE))
+  })
+}
+
+
+shinyApp(ui, server)
+
+
