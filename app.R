@@ -111,14 +111,13 @@ ui <- page_navbar(
         
         conditionalPanel(
           condition = "input.plot_type == 'distribution'",
-          sliderInput("bins", "Bins", min = 5, max = 15, value = 10),
-          
+          sliderInput("bins", "Bins", min = 5, max = 10, value = 10),
           sliderInput(
             "hist_y_max",
-            "Y-axis maximum (0 = automatic)",
-            min = 0,
-            max = nrow(lecture),
-            value = 0,
+            "Y-axis maximum",
+            min = 5,
+            max = 50,
+            value = 10,
             step = 1
           )
         ),
@@ -194,7 +193,7 @@ server <- function(input, output, session) {
       )
     )
     
-    x <- x[is.finite(x)]
+    x <- x[is.finite(x) & x >= 1 & x <= 10]
     
     validate(
       need(
@@ -203,17 +202,31 @@ server <- function(input, output, session) {
       )
     )
     
+    breaks <- seq(0.5, 10.5, length.out = input$bins + 1)
+    
     histogram <- hist(
       x,
-      breaks = input$bins,
-      plot = FALSE
+      breaks = breaks,
+      plot = FALSE,
+      include.lowest = TRUE
     )
     
-    if (input$hist_y_max > 0) {
-      y_limit <- c(0, input$hist_y_max)
-    } else {
-      y_limit <- c(0, max(histogram$counts) * 1.1)
-    }
+    score_bins <- cut(
+      1:10,
+      breaks = breaks,
+      include.lowest = TRUE,
+      labels = FALSE
+    )
+    
+    bin_labels <- vapply(seq_len(input$bins), function(i) {
+      scores <- (1:10)[score_bins == i]
+      
+      if (length(scores) == 1) {
+        as.character(scores)
+      } else {
+        paste0(min(scores), "–", max(scores))
+      }
+    }, character(1))
     
     plot(
       histogram,
@@ -228,11 +241,13 @@ server <- function(input, output, session) {
       xlab = paste0(measure_label(), " (Hour ", input$hour, ")"),
       ylab = "Number of Students",
       xlim = c(0.5, 10.5),
-      ylim = y_limit,
-      xaxt = "n"
+      ylim = c(0, input$hist_y_max),
+      xaxt = "n",
+      yaxt = "n"
     )
     
-    axis(1, at = 1:10, labels = 1:10)
+    axis(1, at = histogram$mids, labels = bin_labels)
+    axis(2, at = seq(0, 50, by = 10), las = 1)
   })
   
   output$boxplot <- renderPlot({
