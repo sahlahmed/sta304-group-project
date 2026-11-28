@@ -111,7 +111,16 @@ ui <- page_navbar(
         
         conditionalPanel(
           condition = "input.plot_type == 'distribution'",
-          sliderInput("bins", "Bins", min = 5, max = 15, value = 10)
+          sliderInput("bins", "Bins", min = 5, max = 15, value = 10),
+          
+          sliderInput(
+            "hist_y_max",
+            "Y-axis maximum (0 = automatic)",
+            min = 0,
+            max = nrow(lecture),
+            value = 0,
+            step = 1
+          )
         ),
         
         colourInput("bar_colour", "Change Graph Colour?", value = "darkblue"),
@@ -166,14 +175,48 @@ server <- function(input, output, session) {
     if (input$section == "Both") {
       lecture
     } else {
-      lecture[lecture$section == as.numeric(input$section), ]
+      lecture[
+        !is.na(lecture$section) &
+          as.character(lecture$section) == input$section,
+        ,
+        drop = FALSE
+      ]
     }
   })
   
   output$hist <- renderPlot({
-    hist(
-      chosen()[[col()]],
+    x <- chosen()[[col()]]
+    
+    validate(
+      need(
+        is.numeric(x),
+        "The selected response column could not be found or is not numeric."
+      )
+    )
+    
+    x <- x[is.finite(x)]
+    
+    validate(
+      need(
+        length(x) > 0,
+        "There are no recorded responses for this selection."
+      )
+    )
+    
+    histogram <- hist(
+      x,
       breaks = input$bins,
+      plot = FALSE
+    )
+    
+    if (input$hist_y_max > 0) {
+      y_limit <- c(0, input$hist_y_max)
+    } else {
+      y_limit <- c(0, max(histogram$counts) * 1.1)
+    }
+    
+    plot(
+      histogram,
       col = input$bar_colour,
       border = "white",
       main = paste(
@@ -184,6 +227,8 @@ server <- function(input, output, session) {
       ),
       xlab = paste0(measure_label(), " (Hour ", input$hour, ")"),
       ylab = "Number of Students",
+      xlim = c(0.5, 10.5),
+      ylim = y_limit,
       xaxt = "n"
     )
     
@@ -193,13 +238,20 @@ server <- function(input, output, session) {
   output$boxplot <- renderPlot({
     x <- lecture[[col()]]
     
+    validate(
+      need(
+        is.numeric(x),
+        "The selected response column could not be found or is not numeric."
+      )
+    )
+    
     section_label <- factor(
-      lecture$section,
-      levels = c(0, 1),
+      as.character(lecture$section),
+      levels = c("0", "1"),
       labels = c("Thursday", "Friday")
     )
     
-    keep <- !is.na(x) & !is.na(section_label)
+    keep <- is.finite(x) & !is.na(section_label)
     
     box_data <- data.frame(
       score = x[keep],
@@ -209,7 +261,7 @@ server <- function(input, output, session) {
     validate(
       need(
         length(unique(box_data$section)) == 2,
-        "Both Thursday and Friday need responses for this comparison."
+        "Both Thursday and Friday need recorded responses for this comparison."
       )
     )
     
@@ -224,8 +276,12 @@ server <- function(input, output, session) {
         "by Lecture Section"
       ),
       xlab = "Lecture Section",
-      ylab = measure_label()
+      ylab = measure_label(),
+      ylim = c(0.5, 10.5),
+      yaxt = "n"
     )
+    
+    axis(2, at = 1:10, labels = 1:10, las = 1)
   })
   
   output$description <- renderText({
@@ -239,13 +295,41 @@ server <- function(input, output, session) {
   output$summary <- renderTable({
     x <- lecture[[col()]]
     
-    data.frame(
-      Section = c("Thursday", "Friday"),
-      Responses = tapply(!is.na(x), lecture$section, sum),
-      Mean = tapply(x, lecture$section, mean, na.rm = TRUE),
-      SD = tapply(x, lecture$section, sd, na.rm = TRUE)
+    validate(
+      need(
+        is.numeric(x),
+        "The selected response column could not be found or is not numeric."
+      )
     )
-  })
+    
+    section_codes <- c("0", "1")
+    section_names <- c("Thursday", "Friday")
+    
+    summary_rows <- lapply(seq_along(section_codes), function(i) {
+      in_section <- !is.na(lecture$section) &
+        as.character(lecture$section) == section_codes[i]
+      
+      section_scores <- x[in_section]
+      section_scores <- section_scores[is.finite(section_scores)]
+      
+      data.frame(
+        Section = section_names[i],
+        Responses = length(section_scores),
+        Mean = if (length(section_scores) > 0) {
+          mean(section_scores)
+        } else {
+          NA_real_
+        },
+        SD = if (length(section_scores) > 1) {
+          sd(section_scores)
+        } else {
+          NA_real_
+        }
+      )
+    })
+    
+    do.call(rbind, summary_rows)
+  }, digits = 2)
 }
 
 shinyApp(ui, server)
