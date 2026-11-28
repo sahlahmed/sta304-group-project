@@ -8,20 +8,74 @@ lecture <- read_excel("lecture.xlsx")
 
 ui <- page_navbar(
   title = "Fatigue & Focus Within Each Hour in Lectures",
-  fillable = FALSE,
+  selected = "About",
+  fillable = TRUE,
+  navbar_options = navbar_options(
+    bg = "#294C60",
+    theme = "dark",
+    underline = FALSE
+  ),
   theme = bs_theme(
     bootswatch = "minty",
     primary = "grey",
     base_font = font_google("Lato"),
     heading_font = font_google("Calibri")
   ),
-
+  
+  nav_panel(
+    "About",
+    card(
+      card_header("About this app"),
+      
+      h4("Have you ever felt your focus start to fade during a lecture, even while you're trying to keep up with your notes?"),
+      
+      p(
+        "We surveyed UofT STA304 students about their note-taking ",
+        "and fatigue during the first three hours of lecture. Use this app ",
+        "to explore their responses by hour and lecture section."
+      ),
+      
+      tags$a(
+        href = "https://www.theodysseyonline.com/17-relatable-college-memes",
+        target = "_blank",
+        tags$img(
+          src = "https://www.theodysseyonline.com/media-library/image.jpg?id=15127221&quality=80&width=800",
+          alt = "The four stages of a 9am lecture",
+          style = "max-width: 500px; width: 100%; height: auto; border-radius: 8px;"
+        )
+      ),
+      
+      p("Hour 1: taking detailed notes. Hour 3: barely alive."),
+      
+      h4("How do I use it?"),
+      tags$ul(
+        tags$li("Choose whether to view a response distribution or compare lecture sections."),
+        tags$li("Choose the lecture hour and whether to look at notes or fatigue."),
+        tags$li("For a distribution, choose Thursday, Friday, or both sections."),
+        tags$li("For a distribution, you can also change the number of bins and graph colour.")
+      ),
+      
+      h4("What do the graphs show?"),
+      tags$ul(
+        tags$li("A distribution shows how students' responses are spread across scores."),
+        tags$li("A comparison shows how Thursday and Friday responses differ.")
+      ),
+      
+      h4("What are the summary statistics?"),
+      p(
+        "Responses is the number of students with a recorded score. ",
+        "Mean is the average score, and SD describes how much the scores vary."
+      )
+    )
+  ),
+  
   nav_panel(
     "Lecture Analysis",
     layout_sidebar(
       sidebar = sidebar(
         title = "Settings",
-
+        width = 340,
+        
         selectInput(
           "plot_type",
           "What would you like to see?",
@@ -30,7 +84,7 @@ ui <- page_navbar(
             "Comparison Across Lecture Sections" = "boxplot"
           )
         ),
-
+        
         conditionalPanel(
           condition = "input.plot_type == 'distribution'",
           selectInput(
@@ -43,9 +97,9 @@ ui <- page_navbar(
             )
           )
         ),
-
+        
         selectInput("hour", "Which Hour?", choices = 1:3),
-
+        
         selectInput(
           "measure",
           "What Are You Analyzing?",
@@ -54,32 +108,34 @@ ui <- page_navbar(
             "Fatigue Level (1-10)" = "fatigue"
           )
         ),
-
+        
         conditionalPanel(
           condition = "input.plot_type == 'distribution'",
           sliderInput("bins", "Bins", min = 5, max = 15, value = 10)
         ),
-
+        
         colourInput("bar_colour", "Change Graph Colour?", value = "darkblue"),
         checkboxInput("show_summary", "Show Summary", value = TRUE)
       ),
-
+      
+      fillable = TRUE,
+      
       conditionalPanel(
         condition = "input.plot_type == 'distribution'",
         card(
           card_header("Distribution of Responses"),
-          plotOutput("hist", height = "400px")
+          plotOutput("hist", height = "550px")
         )
       ),
-
+      
       conditionalPanel(
         condition = "input.plot_type == 'boxplot'",
         card(
           card_header("Comparison Across Lecture Sections"),
-          plotOutput("boxplot", height = "400px")
+          plotOutput("boxplot", height = "550px")
         )
       ),
-
+      
       conditionalPanel(
         condition = "input.show_summary",
         card(
@@ -97,7 +153,7 @@ ui <- page_navbar(
 
 server <- function(input, output, session) {
   col <- reactive(paste0(input$measure, input$hour))
-
+  
   measure_label <- reactive({
     if (input$measure == "fatigue") {
       "Fatigue Score (1-10)"
@@ -105,7 +161,7 @@ server <- function(input, output, session) {
       "Note-Taking Intensity (1-10)"
     }
   })
-
+  
   chosen <- reactive({
     if (input$section == "Both") {
       lecture
@@ -113,7 +169,7 @@ server <- function(input, output, session) {
       lecture[lecture$section == as.numeric(input$section), ]
     }
   })
-
+  
   output$hist <- renderPlot({
     hist(
       chosen()[[col()]],
@@ -130,33 +186,33 @@ server <- function(input, output, session) {
       ylab = "Number of Students",
       xaxt = "n"
     )
-
+    
     axis(1, at = 1:10, labels = 1:10)
   })
-
+  
   output$boxplot <- renderPlot({
     x <- lecture[[col()]]
-
+    
     section_label <- factor(
       lecture$section,
       levels = c(0, 1),
       labels = c("Thursday", "Friday")
     )
-
+    
     keep <- !is.na(x) & !is.na(section_label)
-
+    
     box_data <- data.frame(
       score = x[keep],
       section = droplevels(section_label[keep])
     )
-
+    
     validate(
       need(
         length(unique(box_data$section)) == 2,
         "Both Thursday and Friday need responses for this comparison."
       )
     )
-
+    
     boxplot(
       score ~ section,
       data = box_data,
@@ -170,15 +226,19 @@ server <- function(input, output, session) {
       xlab = "Lecture Section",
       ylab = measure_label()
     )
-    
-    output$description <- renderText({
-      "This graph illustrates the distribution of student responses across the selected lecture hour."
-    })
   })
-
+  
+  output$description <- renderText({
+    if (input$plot_type == "distribution") {
+      "This graph shows how student responses are distributed across the selected lecture hour."
+    } else {
+      "This graph compares student responses from Thursday and Friday for the selected lecture hour."
+    }
+  })
+  
   output$summary <- renderTable({
     x <- lecture[[col()]]
-
+    
     data.frame(
       Section = c("Thursday", "Friday"),
       Responses = tapply(!is.na(x), lecture$section, sum),
