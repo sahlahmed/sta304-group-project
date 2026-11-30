@@ -1,0 +1,45 @@
+Total: 3.9 / 7
+
+AI DISCLOSURE
+I used an AI tool (Claude) to help turn my spoken and typed notes into more detailed written feedback. I did not upload your project, your code, or any part of your app into an LLM. The AI only expanded and clarified my own comments so I could return faster and more detailed feedback. The marks and the judgments behind them are mine.
+
+RUBRIC BREAKDOWN
+
+Deployment & Accessibility (1 / 1)
+
+Interactive Plots (2.5 / 2.5)
+
+Filtering & Display Controls (1.5 / 1.5)
+
+Interpretation of Results (0.45 / 1)
+- Interpretations accompany the key outputs and are understandable: 0.05 / 0.6
+- Axes, legends and interpretations use readable variable names: 0.4 / 0.4
+Comment: There is almost no interpretation. The app points at the plots and descriptive statistics, and does not use p-values or state plain-language conclusions. See comments 3 to 5.
+
+Organization & Usability (0.45 / 1)
+- Logically organized and easy to navigate: 0.25 / 0.5
+- Plots properly labelled and the app is polished: 0.2 / 0.5
+Comment: The app is sparse, and the layout is very close to the example. See comments 1 and 2.
+
+Subtotal from the rubric: 5.9 / 7
+
+Originality adjustment: -2
+Comment: See comment 2.
+
+
+DETAILED COMMENTS
+
+1. Not much content
+There is not really much going on in your Shiny website. I would argue that what I displayed on my website, which is supposed to be a sparse starting example, has even more content.
+
+2. Similarity to the example
+Besides some of the colours, the layout is very identical to mine in some cases. This is why I took marks off under the originality policy.
+
+3. No p-values
+You are missing any p-value analysis to determine statistical significance. All you do is point at the graphs and the descriptive statistics. It is important to include some statistical analysis.
+
+4. Research questions
+You have research questions you could have referred to, or used to answer. Right now the app does not connect the plots to the questions your project was asking. You had a motivating introduction, but looking at your project proposal you had a decent amount to work with.
+
+5. No plain-language conclusions
+There are not really many plain-language conclusions, or anything a reader can take away. The app is just for someone to explore the plots.
